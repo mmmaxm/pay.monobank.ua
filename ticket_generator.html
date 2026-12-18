@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Генератор електронних квитків — Макет</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #eceef2;
+            color: #111827;
+        }
+
+        #qrcode img, #qrcode canvas {
+            margin: 0 auto;
+            border-radius: 0.25rem;
+            display: block;
+        }
+
+        .panel-transition {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .qr-elevated-box {
+            box-shadow: 0 10px 26px -4px rgba(15, 23, 42, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.06);
+        }
+
+        .marquee-wrapper {
+            display: flex;
+            overflow: hidden;
+            user-select: none;
+            width: 100%;
+        }
+
+        .marquee-track {
+            display: flex;
+            flex-shrink: 0;
+            min-width: 100%;
+            align-items: center;
+            white-space: nowrap;
+            animation: marqueeScroll var(--marquee-duration, 14s) linear infinite;
+            will-change: transform;
+        }
+
+        @keyframes marqueeScroll {
+            0% {
+                transform: translate3d(0, 0, 0);
+            }
+            100% {
+                transform: translate3d(-50%, 0, 0);
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-[#f2f4f7] text-slate-900 selection:bg-sky-200 selection:text-slate-900">
+
+    <header class="w-full bg-white border-b border-slate-200/90 relative z-10">
+        <div class="max-w-5xl mx-auto px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-600 border border-slate-200 rounded-md shrink-0">
+                    Макет / Демо
+                </span>
+                <span class="font-semibold text-sm text-slate-800 whitespace-nowrap">
+                    Конструктор
+                </span>
+            </div>
+
+            <button id="togglePanelBtn" type="button" class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 text-xs font-medium border border-slate-200 transition cursor-pointer shrink-0">
+                <svg id="toggleIconHide" class="w-3.5 h-3.5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                </svg>
+                <svg id="toggleIconShow" class="w-3.5 h-3.5 text-emerald-600 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                </svg>
+                <span id="toggleBtnText">Сховати панель</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="flex-grow max-w-5xl w-full mx-auto px-3 sm:px-4 py-5 sm:py-8 flex flex-col lg:flex-row items-center lg:items-start justify-center gap-7">
+
+        <section id="controlPanel" class="w-full max-w-[390px] bg-white border border-slate-200/90 rounded-2xl p-4 sm:p-5 shadow-sm panel-transition">
+            <div class="flex items-center justify-between mb-4 pb-2.5 border-b border-slate-100">
+                <h2 class="text-sm font-bold text-slate-800">
+                    Налаштування полів макета
+                </h2>
+                <button id="resetTimerBtn" type="button" class="text-xs font-medium text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-md border border-emerald-200/80 transition flex items-center gap-1 cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Перезапустити час
+                </button>
+            </div>
+
+            <form id="ticketForm" class="space-y-3.5">
+                <div>
+                    <label for="inputBanner" class="block text-xs font-medium text-slate-600 mb-1">Верхня смужка-банер (рухомий рядок)</label>
+                    <textarea id="inputBanner" rows="2" maxlength="250" placeholder="Введіть текст для рухомого рядка..."
+                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:bg-white transition resize-y leading-relaxed">мотивація то є сильна: філософія, психологія. Найголовніше — залишайтеся людьми і кричіть, що ви живі! Я живий!</textarea>
+                </div>
+
+                <div class="p-2.5 bg-slate-50/90 border border-slate-200/80 rounded-xl space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-medium text-slate-700">Центральний блок</span>
+                        <div class="inline-flex p-0.5 bg-slate-200/80 rounded-lg">
+                            <button type="button" id="modeQrBtn" class="px-2.5 py-1 text-[11px] font-medium rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer">
+                                QR-код
+                            </button>
+                            <button type="button" id="modePhotoBtn" class="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white text-slate-900 shadow-2xs transition cursor-pointer">
+                                Своє фото
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="customPhotoControls" class="space-y-2 pt-0.5">
+                        <label for="inputCustomImage" class="flex items-center justify-between gap-2 w-full px-3 py-2 bg-white hover:bg-slate-100/80 border border-dashed border-slate-300 rounded-lg text-xs text-slate-700 cursor-pointer transition">
+                            <span id="customImageLabel" class="truncate text-slate-900 font-medium">12911.jpg</span>
+                            <span class="px-2 py-0.5 bg-slate-100 border border-slate-200 rounded text-[11px] font-medium text-slate-700 shrink-0">Огляд</span>
+                        </label>
+                        <input type="file" id="inputCustomImage" accept="image/*" class="hidden">
+
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-1">
+                                <span class="text-[11px] text-slate-500 mr-1">Масштаб:</span>
+                                <button type="button" id="fitCoverBtn" class="px-2 py-0.5 text-[11px] font-medium rounded bg-sky-100 text-sky-800 border border-sky-200 transition cursor-pointer">
+                                    Заповнити
+                                </button>
+                                <button type="button" id="fitContainBtn" class="px-2 py-0.5 text-[11px] font-medium rounded bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition cursor-pointer">
+                                    Вмістити
+                                </button>
+                            </div>
+                            <button type="button" id="clearCustomImageBtn" class="text-[11px] font-medium text-rose-600 hover:text-rose-700 cursor-pointer">
+                                Скинути до QR
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="inputTitle" class="block text-xs font-medium text-slate-600 mb-1">Заголовок</label>
+                        <input type="text" id="inputTitle" value="Автобус" maxlength="30"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:bg-white transition">
+                    </div>
+
+                    <div>
+                        <label for="inputQuantity" class="block text-xs font-medium text-slate-600 mb-1">Кількість квитків</label>
+                        <input type="number" id="inputQuantity" value="1" min="1" max="99"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:bg-white transition">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="inputVehicle" class="block text-xs font-medium text-slate-600 mb-1">Номер автобуса</label>
+                        <input type="text" id="inputVehicle" value="" maxlength="12"
+                            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:bg-white transition">
+                    </div>
+
+                    <div>
+                        <label for="inputTicketNumber" class="block text-xs font-medium text-slate-600 mb-1">Номер квитка</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="inputTicketNumber" value="175 197" maxlength="16"
+                                class="w-full px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:bg-white transition">
+                            <button type="button" id="randomTicketBtn" title="Випадковий номер"
+                                class="px-2.5 py-2 bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 rounded-lg text-xs font-medium border border-slate-200 transition shrink-0 cursor-pointer">
+                                ↻
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="text-xs font-medium text-slate-600">Час дії (хв : сек)</label>
+                        <div class="flex gap-1">
+                            <button type="button" data-mins="15" data-secs="0" class="preset-min-btn px-2 py-0.5 text-[11px] rounded bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 transition cursor-pointer">15хв</button>
+                            <button type="button" data-mins="30" data-secs="0" class="preset-min-btn px-2 py-0.5 text-[11px] rounded bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 transition cursor-pointer">30хв</button>
+                            <button type="button" data-mins="59" data-secs="53" class="preset-min-btn px-2 py-0.5 text-[11px] rounded bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 transition cursor-pointer">59:53</button>
+                            <button type="button" data-mins="60" data-secs="0" class="preset-min-btn px-2 py-0.5 text-[11px] rounded bg-emerald-100 text-emerald-800 font-medium transition cursor-pointer">60хв</button>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <input type="number" id="inputMinutes" value="60" min="0" max="1440" placeholder="Хвилини"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:bg-white transition">
+                        </div>
+                        <div>
+                            <input type="number" id="inputSeconds" value="0" min="0" max="59" placeholder="Секунди"
+                                class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:bg-white transition">
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="inputIssueTime" class="text-xs font-medium text-slate-600">Рядок часу придбання</label>
+                        <button type="button" id="nowTimeBtn" class="text-[11px] text-sky-600 hover:text-sky-700 cursor-pointer">Зараз</button>
+                    </div>
+                    <input type="text" id="inputIssueTime"
+                        class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-300 focus:bg-white transition">
+                </div>
+            </form>
+        </section>
+
+        <section class="w-full max-w-[390px] flex flex-col items-center">
+            <div class="w-full bg-white text-[#111827] shadow-[0_12px_32px_rgba(0,0,0,0.06)] overflow-hidden relative">
+
+                <div class="w-full bg-[#dceefa] text-[#2b6cb0] h-[34px] flex items-center overflow-hidden">
+                    <div id="marqueeWrapper" class="marquee-wrapper hidden">
+                        <div id="marqueeTrack" class="marquee-track text-[12px] font-medium tracking-[-0.01em]">
+                            <span id="previewBannerPart1" class="inline-block pr-8"></span>
+                            <span id="previewBannerPart2" class="inline-block pr-8" aria-hidden="true"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-6 pt-5 pb-7 text-center">
+                    <h1 id="previewTitle" class="text-[16px] font-semibold text-[#1f2937] tracking-[-0.01em] mb-3">
+                        Автобус
+                    </h1>
+
+                    <div class="w-36 h-[1px] bg-slate-100 mx-auto mb-5"></div>
+
+                    <p id="previewIssueTime" class="text-[13px] font-normal text-[#6b7280] mb-2">
+                        Придбано 11 грудня о 12:59
+                    </p>
+
+                    <div id="previewQuantity" class="text-[38px] font-extrabold text-[#000000] leading-[1.1] tracking-[-0.025em] mb-4">
+                        1 квиток
+                    </div>
+
+                    <div id="statusBadge" class="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-[#e3f4e8] via-[#e7f3ec] to-[#e4eef9] text-[#111827] mb-5">
+                        <span id="statusDot" class="w-[15px] h-[15px] rounded-full border-[1.5px] border-[#34a853] bg-transparent inline-block shrink-0"></span>
+                        <span id="statusText" class="text-[14px] font-medium tracking-[-0.01em] tabular-nums">
+                            Квиток дійсний — 60:00
+                        </span>
+                    </div>
+
+                    <div id="previewVehicleRow" class="hidden flex items-baseline justify-center gap-1.5 text-[#111827]">
+                        <span class="text-[15px] font-normal text-[#374151]">Автобус</span>
+                        <span class="text-[20px] font-bold text-[#000000] tracking-[-0.01em]">
+                            № <span id="previewVehicle"></span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="relative flex items-center justify-between py-0.5">
+                    <div class="w-5 h-5 rounded-full bg-[#f2f4f7] -ml-2.5 shrink-0"></div>
+                    <div class="flex-grow border-t-[1.5px] border-dashed border-slate-200 mx-2.5"></div>
+                    <div class="w-5 h-5 rounded-full bg-[#f2f4f7] -mr-2.5 shrink-0"></div>
+                </div>
+
+                <div class="px-6 pt-7 pb-8 text-center bg-white">
+                    <div class="inline-flex items-center justify-center p-5 bg-white rounded-[22px] qr-elevated-box mb-6">
+                        <div id="qrcode" class="w-[184px] h-[184px] flex items-center justify-center"></div>
+                        <img id="customImagePreview" alt="Обране зображення" class="hidden w-[184px] h-[184px] object-cover rounded-[14px]">
+                        <div id="photoPlaceholder" class="hidden w-[184px] h-[184px] rounded-[14px] border-2 border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center p-3 text-center">
+                            <svg class="w-7 h-7 text-slate-400 mb-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            <span class="text-[11px] font-medium text-slate-500 leading-tight">Оберіть фото у налаштуваннях</span>
+                        </div>
+                    </div>
+
+                    <div class="text-[13px] font-normal text-[#6b7280]">
+                        Номер: <span id="previewTicketNumber" class="font-medium text-[#374151] tracking-[0.02em]">679 019</span>
+                    </div>
+                </div>
+
+                <div class="w-full bg-[#f2f4f7] leading-none overflow-hidden">
+                    <svg class="w-full h-3.5 text-white fill-current block" viewBox="0 0 120 14" preserveAspectRatio="none">
+                        <path d="M0,0 L120,0 L120,4 Q115,13 110,4 Q105,13 100,4 Q95,13 90,4 Q85,13 80,4 Q75,13 70,4 Q65,13 60,4 Q55,13 50,4 Q45,13 40,4 Q35,13 30,4 Q25,13 20,4 Q15,13 10,4 Q5,13 0,4 Z" />
+                    </svg>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="w-full h-[180px] bg-white shrink-0"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const TIMER_STORAGE_KEY = 'ticket_expires_at_v1';
+
+            const inputBanner = document.getElementById('inputBanner');
+            const modeQrBtn = document.getElementById('modeQrBtn');
+            const modePhotoBtn = document.getElementById('modePhotoBtn');
+            const customPhotoControls = document.getElementById('customPhotoControls');
+            const inputCustomImage = document.getElementById('inputCustomImage');
+            const customImageLabel = document.getElementById('customImageLabel');
+            const fitCoverBtn = document.getElementById('fitCoverBtn');
+            const fitContainBtn = document.getElementById('fitContainBtn');
+            const clearCustomImageBtn = document.getElementById('clearCustomImageBtn');
+            const inputTitle = document.getElementById('inputTitle');
+            const inputVehicle = document.getElementById('inputVehicle');
+            const inputQuantity = document.getElementById('inputQuantity');
+            const inputMinutes = document.getElementById('inputMinutes');
+            const inputSeconds = document.getElementById('inputSeconds');
+            const inputTicketNumber = document.getElementById('inputTicketNumber');
+            const inputIssueTime = document.getElementById('inputIssueTime');
+
+            const marqueeWrapper = document.getElementById('marqueeWrapper');
+            const marqueeTrack = document.getElementById('marqueeTrack');
+            const previewBannerPart1 = document.getElementById('previewBannerPart1');
+            const previewBannerPart2 = document.getElementById('previewBannerPart2');
+            const previewTitle = document.getElementById('previewTitle');
+            const previewIssueTime = document.getElementById('previewIssueTime');
+            const previewQuantity = document.getElementById('previewQuantity');
+            const previewVehicleRow = document.getElementById('previewVehicleRow');
+            const previewVehicle = document.getElementById('previewVehicle');
+            const previewTicketNumber = document.getElementById('previewTicketNumber');
+            const qrcodeContainer = document.getElementById('qrcode');
+            const customImagePreview = document.getElementById('customImagePreview');
+            const photoPlaceholder = document.getElementById('photoPlaceholder');
+
+            const statusBadge = document.getElementById('statusBadge');
+            const statusDot = document.getElementById('statusDot');
+            const statusText = document.getElementById('statusText');
+
+            const togglePanelBtn = document.getElementById('togglePanelBtn');
+            const controlPanel = document.getElementById('controlPanel');
+            const toggleBtnText = document.getElementById('toggleBtnText');
+            const toggleIconHide = document.getElementById('toggleIconHide');
+            const toggleIconShow = document.getElementById('toggleIconShow');
+            const resetTimerBtn = document.getElementById('resetTimerBtn');
+            const randomTicketBtn = document.getElementById('randomTicketBtn');
+            const nowTimeBtn = document.getElementById('nowTimeBtn');
+            const presetMinBtns = document.querySelectorAll('.preset-min-btn');
+
+            let remainingSeconds = 60 * 60;
+            let expiresAtMs = null;
+            let timerInterval = null;
+            let isPanelVisible = true;
+            let currentImageObjectUrl = null;
+            let displayMode = 'photo';
+            let imageFitMode = 'cover';
+
+            function formatTicketQuantity(rawVal) {
+                const count = Math.max(1, Math.min(99, parseInt(rawVal, 10) || 1));
+                const mod10 = count % 10;
+                const mod100 = count % 100;
+                let word = 'квитків';
+                if (mod10 === 1 && mod100 !== 11) {
+                    word = 'квиток';
+                } else if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+                    word = 'квитки';
+                }
+                return `${count} ${word}`;
+            }
+
+            function getFormattedCurrentDateTime() {
+                const months = [
+                    'січня', 'лютого', 'березня', 'квітня', 'травня', 'червня',
+                    'липня', 'серпня', 'вересня', 'жовтня', 'листопада', 'грудня'
+                ];
+                const now = new Date();
+                const day = now.getDate();
+                const month = months[now.getMonth()];
+                const hours = String(now.getHours()).padStart(2, '0');
+                const mins = String(now.getMinutes()).padStart(2, '0');
+                return `Придбано ${day} ${month} о ${hours}:${mins}`;
+            }
+
+            function generateRandomTicketNumber() {
+                const part1 = String(Math.floor(100 + Math.random() * 900));
+                const part2 = String(Math.floor(100 + Math.random() * 900));
+                return `${part1} ${part2}`;
+            }
+
+            function updateQRCode() {
+                if (!qrcodeContainer || typeof QRCode === 'undefined') return;
+                qrcodeContainer.innerHTML = '';
+                const payload = `TICKET:${inputTicketNumber.value.trim() || '000000'}|BUS:${inputVehicle.value.trim() || '0000'}`;
+                new QRCode(qrcodeContainer, {
+                    text: payload,
+                    width: 184,
+                    height: 184,
+                    colorDark: '#000000',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            }
+
+            function renderMediaBox() {
+                if (displayMode === 'qr') {
+                    modeQrBtn.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white text-slate-900 shadow-2xs transition cursor-pointer';
+                    modePhotoBtn.className = 'px-2.5 py-1 text-[11px] font-medium rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                    customPhotoControls.classList.add('hidden');
+
+                    qrcodeContainer.classList.remove('hidden');
+                    customImagePreview.classList.add('hidden');
+                    photoPlaceholder.classList.add('hidden');
+                } else {
+                    modePhotoBtn.className = 'px-2.5 py-1 text-[11px] font-semibold rounded-md bg-white text-slate-900 shadow-2xs transition cursor-pointer';
+                    modeQrBtn.className = 'px-2.5 py-1 text-[11px] font-medium rounded-md text-slate-600 hover:text-slate-900 transition cursor-pointer';
+                    customPhotoControls.classList.remove('hidden');
+
+                    qrcodeContainer.classList.add('hidden');
+                    if (currentImageObjectUrl) {
+                        customImagePreview.classList.remove('hidden');
+                        photoPlaceholder.classList.add('hidden');
+                    } else {
+                        customImagePreview.classList.add('hidden');
+                        photoPlaceholder.classList.remove('hidden');
+                    }
+                }
+            }
+
+            function applyImageFitMode() {
+                if (imageFitMode === 'cover') {
+                    customImagePreview.classList.remove('object-contain', 'bg-slate-50');
+                    customImagePreview.classList.add('object-cover');
+                    fitCoverBtn.className = 'px-2 py-0.5 text-[11px] font-medium rounded bg-sky-100 text-sky-800 border border-sky-200 transition cursor-pointer';
+                    fitContainBtn.className = 'px-2 py-0.5 text-[11px] font-medium rounded bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition cursor-pointer';
+                } else {
+                    customImagePreview.classList.remove('object-cover');
+                    customImagePreview.classList.add('object-contain', 'bg-slate-50');
+                    fitContainBtn.className = 'px-2 py-0.5 text-[11px] font-medium rounded bg-sky-100 text-sky-800 border border-sky-200 transition cursor-pointer';
+                    fitCoverBtn.className = 'px-2 py-0.5 text-[11px] font-medium rounded bg-white text-slate-600 border border-slate-200 hover:bg-slate-100 transition cursor-pointer';
+                }
+            }
+
+            function syncPreviewData() {
+                const rawBanner = inputBanner.value.replace(/\s+/g, ' ').trim();
+                if (rawBanner) {
+                    const bannerWithDivider = `${rawBanner}   •   `;
+                    previewBannerPart1.textContent = bannerWithDivider;
+                    previewBannerPart2.textContent = bannerWithDivider;
+                    marqueeWrapper.classList.remove('hidden');
+
+                    const durationSec = Math.max(8, Math.round(rawBanner.length * 0.24));
+                    marqueeTrack.style.setProperty('--marquee-duration', `${durationSec}s`);
+                } else {
+                    previewBannerPart1.textContent = '';
+                    previewBannerPart2.textContent = '';
+                    marqueeWrapper.classList.add('hidden');
+                }
+
+                previewTitle.textContent = inputTitle.value.trim() || 'Автобус';
+
+                const vehicleVal = inputVehicle.value.trim();
+                if (vehicleVal) {
+                    previewVehicle.textContent = vehicleVal;
+                    previewVehicleRow.classList.remove('hidden');
+                } else {
+                    previewVehicle.textContent = '';
+                    previewVehicleRow.classList.add('hidden');
+                }
+
+                previewQuantity.textContent = formatTicketQuantity(inputQuantity.value);
+                previewTicketNumber.textContent = inputTicketNumber.value.trim() || '000 000';
+                previewIssueTime.textContent = inputIssueTime.value.trim() || getFormattedCurrentDateTime();
+                updateQRCode();
+            }
+
+            modeQrBtn.addEventListener('click', () => {
+                displayMode = 'qr';
+                renderMediaBox();
+            });
+
+            modePhotoBtn.addEventListener('click', () => {
+                displayMode = 'photo';
+                renderMediaBox();
+            });
+
+            fitCoverBtn.addEventListener('click', () => {
+                imageFitMode = 'cover';
+                applyImageFitMode();
+            });
+
+            fitContainBtn.addEventListener('click', () => {
+                imageFitMode = 'contain';
+                applyImageFitMode();
+            });
+
+            inputCustomImage.addEventListener('change', (event) => {
+                const file = event.target.files && event.target.files[0];
+                if (!file) return;
+
+                if (currentImageObjectUrl) {
+                    URL.revokeObjectURL(currentImageObjectUrl);
+                }
+                currentImageObjectUrl = URL.createObjectURL(file);
+
+                customImagePreview.src = currentImageObjectUrl;
+                displayMode = 'photo';
+                renderMediaBox();
+
+                customImageLabel.textContent = file.name;
+                customImageLabel.classList.remove('text-slate-500');
+                customImageLabel.classList.add('text-slate-900', 'font-medium');
+                clearCustomImageBtn.classList.remove('hidden');
+            });
+
+            clearCustomImageBtn.addEventListener('click', () => {
+                inputCustomImage.value = '';
+                if (currentImageObjectUrl) {
+                    URL.revokeObjectURL(currentImageObjectUrl);
+                    currentImageObjectUrl = null;
+                }
+                customImagePreview.removeAttribute('src');
+                displayMode = 'qr';
+                renderMediaBox();
+
+                customImageLabel.textContent = 'Обрати фото з пристрою...';
+                customImageLabel.classList.add('text-slate-500');
+                customImageLabel.classList.remove('text-slate-900', 'font-medium');
+                clearCustomImageBtn.classList.add('hidden');
+            });
+
+            function formatTime(totalSeconds) {
+                if (totalSeconds <= 0) return '00:00';
+                const mins = Math.floor(totalSeconds / 60);
+                const secs = totalSeconds % 60;
+                return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }
+
+            function renderTimerUI() {
+                if (remainingSeconds >= 40 * 60) {
+                    statusBadge.style.background = '';
+                    statusBadge.className = 'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-[#e3f4e8] via-[#e7f3ec] to-[#e4eef9] text-[#111827] mb-5 transition-colors duration-300';
+                    statusDot.style.background = '';
+                    statusDot.className = 'w-[15px] h-[15px] rounded-full border-[1.5px] border-[#34a853] bg-transparent inline-block shrink-0 transition-colors duration-300';
+                    statusText.textContent = `Квиток дійсний — ${formatTime(remainingSeconds)}`;
+                } else if (remainingSeconds > 20 * 60) {
+                    statusBadge.style.background = '#f5e6d3';
+                    statusBadge.className = 'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[#111827] mb-5 transition-colors duration-300';
+                    statusDot.style.background = 'transparent';
+                    statusDot.className = 'w-[15px] h-[15px] rounded-full border-[1.5px] border-[#e3b486] inline-block shrink-0 transition-colors duration-300';
+                    statusText.textContent = `Квиток дійсний — ${formatTime(remainingSeconds)}`;
+                } else if (remainingSeconds > 0) {
+                    statusBadge.style.background = 'linear-gradient(90deg, #fae2e1 0%, #f6e1ea 52%, #f1e1f4 100%)';
+                    statusBadge.className = 'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-[#111827] mb-5 transition-colors duration-300';
+                    statusDot.style.background = 'radial-gradient(circle, transparent 52%, #e9b4b3 54%)';
+                    statusDot.className = 'w-[15px] h-[15px] rounded-full border-[1.5px] border-[#c85a58] inline-block shrink-0 transition-colors duration-300';
+                    statusText.textContent = `Квиток дійсний — ${formatTime(remainingSeconds)}`;
+                } else {
+                    statusBadge.style.background = '';
+                    statusBadge.className = 'inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full bg-rose-50 border border-rose-200 text-rose-700 mb-5 transition-colors duration-300';
+                    statusDot.style.background = '';
+                    statusDot.className = 'w-[15px] h-[15px] rounded-full border-[1.5px] border-rose-500 bg-transparent inline-block shrink-0 transition-colors duration-300';
+                    statusText.textContent = 'Термін дії вичерпано — 00:00';
+                }
+            }
+
+            function tickFromDeadline() {
+                if (!expiresAtMs) {
+                    remainingSeconds = 0;
+                    renderTimerUI();
+                    return;
+                }
+                remainingSeconds = Math.max(0, Math.ceil((expiresAtMs - Date.now()) / 1000));
+                renderTimerUI();
+                if (remainingSeconds <= 0 && timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+            }
+
+            function startLoop() {
+                if (timerInterval) clearInterval(timerInterval);
+                tickFromDeadline();
+                if (remainingSeconds > 0) {
+                    timerInterval = setInterval(tickFromDeadline, 1000);
+                }
+            }
+
+            function setNewCountdownFromInputs() {
+                const mins = Math.max(0, parseInt(inputMinutes.value, 10) || 0);
+                const secs = Math.min(59, Math.max(0, parseInt(inputSeconds.value, 10) || 0));
+                const totalSeconds = mins * 60 + secs;
+                expiresAtMs = Date.now() + totalSeconds * 1000;
+                try {
+                    localStorage.setItem(TIMER_STORAGE_KEY, String(expiresAtMs));
+                } catch (_) {}
+                startLoop();
+            }
+
+            function initPersistentCountdown() {
+                let savedExpires = null;
+                try {
+                    const raw = localStorage.getItem(TIMER_STORAGE_KEY);
+                    if (raw) savedExpires = Number(raw);
+                } catch (_) {}
+
+                if (savedExpires && Number.isFinite(savedExpires)) {
+                    expiresAtMs = savedExpires;
+                    const left = Math.max(0, Math.ceil((expiresAtMs - Date.now()) / 1000));
+                    inputMinutes.value = String(Math.floor(left / 60));
+                    inputSeconds.value = String(left % 60);
+                    startLoop();
+                } else {
+                    setNewCountdownFromInputs();
+                }
+            }
+
+            if (!inputIssueTime.value.trim()) {
+                inputIssueTime.value = getFormattedCurrentDateTime();
+            }
+            applyImageFitMode();
+            renderMediaBox();
+            syncPreviewData();
+            initPersistentCountdown();
+
+            [inputBanner, inputTitle, inputVehicle, inputQuantity, inputTicketNumber, inputIssueTime].forEach(el => {
+                el.addEventListener('input', syncPreviewData);
+            });
+
+            [inputMinutes, inputSeconds].forEach(el => {
+                el.addEventListener('input', setNewCountdownFromInputs);
+            });
+
+            presetMinBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    inputMinutes.value = btn.dataset.mins;
+                    inputSeconds.value = btn.dataset.secs;
+                    presetMinBtns.forEach(b => {
+                        b.className = 'preset-min-btn px-2 py-0.5 text-[11px] rounded bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-800 transition cursor-pointer';
+                    });
+                    btn.className = 'preset-min-btn px-2 py-0.5 text-[11px] rounded bg-emerald-100 text-emerald-800 font-medium transition cursor-pointer';
+                    setNewCountdownFromInputs();
+                });
+            });
+
+            randomTicketBtn.addEventListener('click', () => {
+                inputTicketNumber.value = generateRandomTicketNumber();
+                syncPreviewData();
+            });
+
+            nowTimeBtn.addEventListener('click', () => {
+                inputIssueTime.value = getFormattedCurrentDateTime();
+                syncPreviewData();
+            });
+
+            resetTimerBtn.addEventListener('click', () => {
+                setNewCountdownFromInputs();
+            });
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden) tickFromDeadline();
+            });
+
+            togglePanelBtn.addEventListener('click', () => {
+                isPanelVisible = !isPanelVisible;
+                if (isPanelVisible) {
+                    controlPanel.classList.remove('hidden');
+                    toggleBtnText.textContent = 'Сховати панель';
+                    toggleIconHide.classList.remove('hidden');
+                    toggleIconShow.classList.add('hidden');
+                } else {
+                    controlPanel.classList.add('hidden');
+                    toggleBtnText.textContent = 'Показати налаштування';
+                    toggleIconHide.classList.add('hidden');
+                    toggleIconShow.classList.remove('hidden');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
